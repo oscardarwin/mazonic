@@ -53,7 +53,6 @@ impl NoteValue {
             NoteValue::Semibreve => 4.0,
             NoteValue::SemibreveAndCrotchet => 5.0,
         }
-
     }
 }
 
@@ -86,7 +85,7 @@ impl Default for Melody {
                 Note::crotchet(57),
                 Note::crotchet(60),
             ]),
-            bpm: 100.0
+            bpm: 100.0,
         }
     }
 }
@@ -194,7 +193,7 @@ pub fn play_note(
 
         commands.spawn(AudioSourceBundle {
             source: AudioPlayer(note_handle),
-            settings: get_playback_settings(1.0)
+            settings: get_playback_settings(1.0),
         });
     } else {
         play_winning_melody(
@@ -242,11 +241,11 @@ fn play_winning_melody(
     let audio_handle = asset_server.add::<MidiAudio>(midi_audio);
     commands.spawn(AudioSourceBundle {
         source: AudioPlayer(audio_handle),
-        settings: get_playback_settings(1.0)
+        settings: get_playback_settings(1.0),
     });
 }
 
-fn get_playback_settings(speed: f32) -> PlaybackSettings {
+pub fn get_playback_settings(speed: f32) -> PlaybackSettings {
     PlaybackSettings {
         mode: PlaybackMode::Despawn,
         speed,
@@ -286,7 +285,7 @@ pub fn check_melody_solved(
     let Some(melody) = try_decrypt_melody(&notes, &melody_tracker.encrypted_melody_bytes) else {
         return;
     };
-    
+
     message_popup_query.single_mut().0 = format!("~ {} ~", melody.name);
 
     let discovered_melody = DiscoveredMelody {
@@ -296,7 +295,10 @@ pub fn check_melody_solved(
 
     let CurrentPuzzle(puzzle_identifier) = current_level_index_query.single();
 
-    play_statistics.0.entry(puzzle_identifier.clone()).and_modify(|play_statistics| play_statistics.discovered_melody = Some(discovered_melody));
+    play_statistics
+        .0
+        .entry(puzzle_identifier.clone())
+        .and_modify(|play_statistics| play_statistics.discovered_melody = Some(discovered_melody));
 
     commands.run_system(system_handles.update_on_melody_discovered);
     commands.run_system(system_handles.note_burst);
@@ -311,19 +313,32 @@ pub fn play_melody(
 ) {
     let CurrentPuzzle(puzzle_identifier) = current_level_index_query.single();
 
-    let Some(discovered_melody) = play_statistics.0.get(puzzle_identifier).and_then(|statistics| statistics.discovered_melody.clone()) else {
+    let Some(discovered_melody) = play_statistics
+        .0
+        .get(puzzle_identifier)
+        .and_then(|statistics| statistics.discovered_melody.clone())
+    else {
         return;
     };
 
-    let Notes(notes) = &discovered_melody.melody.notes;
+    let notes = vec![
+        Note::crotchet(60),
+        Note::crotchet(62),
+        Note::crotchet(64),
+        Note::crotchet(67),
+        Note::crotchet(69),
+    ];
 
     let seconds_per_note = 60.0 / discovered_melody.melody.bpm;
-    let mut midi_notes = notes.iter().map(|note| MidiNote {
+    let mut midi_notes = notes
+        .iter()
+        .map(|note| MidiNote {
             key: note.key,
             velocity: note.velocity,
             duration: Duration::from_secs_f32(note.value.as_f32() * seconds_per_note),
             ..Default::default()
-        }).collect_vec();
+        })
+        .collect_vec();
 
     let pause_note = MidiNote {
         velocity: 0,

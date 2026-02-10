@@ -39,7 +39,14 @@ pub struct GameSave {
 
 impl GameSave {
     pub fn completed(highest_level: usize) -> Self {
-        let play_statistics = (0..highest_level).map(|level_index| (PuzzleIdentifier::Level(level_index), PuzzleStatistics::completed())).collect();
+        let play_statistics = (0..highest_level)
+            .map(|level_index| {
+                (
+                    PuzzleIdentifier::Level(level_index),
+                    PuzzleStatistics::completed(),
+                )
+            })
+            .collect();
         Self {
             current_index: PuzzleIdentifier::Level(0),
             play_statistics,
@@ -68,7 +75,7 @@ pub fn setup(mut commands: Commands, save_location: Option<Res<SaveLocation>>) {
     };
 
     let save_data = match pkv_store.get::<GameSave>(SAVE_DATA_KEY) {
-        Ok(game_save) => GameSave::completed(5),
+        Ok(game_save) => GameSave::completed(0),
         Err(_) => GameSave::default(),
     };
 
@@ -90,11 +97,8 @@ pub fn update(
     mut pkv_store: ResMut<PkvStore>,
 ) {
     let current_level_index = current_level_index_query.single();
-    
 
-    if current_level_index.is_changed()
-        || play_statistics.is_changed()
-    {
+    if current_level_index.is_changed() || play_statistics.is_changed() {
         println!("Saving Game");
 
         let game_save = GameSave {
